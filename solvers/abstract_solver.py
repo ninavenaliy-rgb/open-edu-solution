@@ -1,0 +1,66 @@
+from abc import abstractmethod, ABC
+
+from errors import NoSolutionFoundError
+from openedu.questions.choice import ChoiceQuestion
+from openedu.questions.crossword import Crossword
+from openedu.questions.fill import FillQuestion
+from openedu.questions.freematch import FreeMatchQuestion
+from openedu.questions.fixed_match import FixedMatchQuestion
+from openedu.questions.new_match import NewMatchQuestion
+from openedu.questions.select import SelectQuestion
+
+
+class AbstractSolver(ABC):
+    def prefetch(self, questions: list) -> None:
+        """Pre-fetch answers for a batch of questions (no-op by default)."""
+        pass
+
+    def solve(self, question: ChoiceQuestion | FixedMatchQuestion | FreeMatchQuestion) -> tuple[str, str | list[str]]:
+        if isinstance(question, ChoiceQuestion):
+            return self.solve_choice(question)
+        elif isinstance(question, FixedMatchQuestion):
+            return self.solve_match(question)
+        elif isinstance(question, FreeMatchQuestion):
+            return self.solve_freematch(question)
+        elif isinstance(question, SelectQuestion):
+            return self.solve_select(question)
+        elif isinstance(question, FillQuestion):
+            return self.solve_fill(question)
+        elif isinstance(question, NewMatchQuestion):
+            return self.solve_new_match(question)
+        elif isinstance(question, Crossword):
+            return self.solve_crossword(question)
+
+    @abstractmethod
+    def solve_choice(self, question: ChoiceQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    @abstractmethod
+    def solve_match(self, question: FixedMatchQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    @abstractmethod
+    def solve_freematch(self, question: FreeMatchQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    @abstractmethod
+    def solve_select(self, question: SelectQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    @abstractmethod
+    def solve_fill(self, question: FillQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    @abstractmethod
+    def solve_new_match(self, question: NewMatchQuestion) -> tuple[str, str | list[str]]:
+        pass
+
+    def solve_crossword(self, question: Crossword):
+        ans = []
+        for item in question.questions:
+            if item.answer is None:
+                raise NoSolutionFoundError("Answers were not inserted into crossword data")
+            ans.append((item.unique_position, item.answer))
+        ans.sort(key=lambda x: x[0])
+
+        return question.compose([answer for _, answer in ans])
